@@ -300,3 +300,25 @@ async def test_offer_that_appeared_during_a_restart_is_announced(
 
     card = hass.states.get("event.moja_biedronka_1234_new_card_offer")
     assert card.attributes["name"] == "Kawa, 500 g"
+
+
+def test_wrapped_offer_without_a_name_is_not_a_shakeomat():
+    from custom_components.biedronka.coordinator import _reward_from_payload
+
+    payload = {
+        "type": "ACTION",
+        "offer_type": "WRAPPED",
+        "id": "w1",
+        "name": None,
+        "details": "Rabat zostanie rozłożony proporcjonalnie na wszystkie produkty.",
+        "limit_message_short": "Limit 4 szt.",
+        "start": "2026-12-17T23:00:00Z",
+        "end": "2027-01-02T22:59:59Z",
+    }
+    offer = _reward_from_payload("personal_w1", payload, "personal")
+    assert offer.name == "Superoferta z podsumowania roku"
+    assert offer.summary == (
+        "Superoferta z podsumowania roku. Limit 4 szt. Ważne 18.12–02.01."
+    )
+    other = _reward_from_payload("x", {**payload, "offer_type": "WELCOME"}, "personal")
+    assert other.summary.startswith("Oferta z kartą.")
