@@ -102,3 +102,44 @@ def test_open_at_follows_todays_hours():
     assert store.open_at(noon.replace(hour=23)) is False
     assert store.open_at(datetime(2026, 10, 18, 12, 0, tzinfo=WARSAW_TZ)) is False
     assert store.hours("2026-10-18") is None
+
+
+def _late_store(*dates: str, closed_now: bool | None = None) -> BiedronkaStore:
+    return BiedronkaStore.from_payload(
+        {
+            "code": "Z1",
+            "is_closed_now": closed_now,
+            "opening_hours": [
+                {"date": date, "opening_time": "06:00", "closing_time": "01:00"}
+                for date in dates
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("day", "clock", "is_open"),
+    [
+        (22, "05:59", False),
+        (22, "06:00", True),
+        (22, "15:15", True),
+        (22, "23:59", True),
+        (23, "00:30", True),
+        (23, "01:00", False),
+        (23, "05:00", False),
+        (23, "07:00", True),
+    ],
+)
+def test_open_at_with_closing_after_midnight(day, clock, is_open):
+    store = _late_store("2026-12-22", "2026-12-23", closed_now=True)
+    hour, minute = map(int, clock.split(":"))
+    now = datetime(2026, 12, day, hour, minute, tzinfo=WARSAW_TZ)
+    # At 05:59 on the first listed day only the API flag (closed) is known.
+    assert store.open_at(now) is is_open
+
+
+def test_open_after_midnight_uses_the_flag_when_yesterday_is_not_listed():
+    now = datetime(2026, 12, 23, 0, 30, tzinfo=WARSAW_TZ)
+    assert _late_store("2026-12-23", closed_now=False).open_at(now) is True
+    assert _late_store("2026-12-23", closed_now=True).open_at(now) is False
+    assert _late_store("2026-12-23").open_at(now) is False
