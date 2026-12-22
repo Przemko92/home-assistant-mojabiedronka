@@ -122,8 +122,10 @@ async def test_two_accounts_get_separate_devices(hass, entry, enable_custom_inte
 
     assert hass.states.get("sensor.moja_biedronka_1234_shakeomat") is not None
     assert hass.states.get("sensor.moja_biedronka_5678_shakeomat") is not None
-    names = {device.name for device in dr.async_get(hass).devices.values()}
-    assert {"Moja Biedronka 1234", "Moja Biedronka 5678"} <= names
+    registry = dr.async_get(hass)
+    for account, name in ((entry, "Moja Biedronka 1234"), (second, "Moja Biedronka 5678")):
+        devices = dr.async_entries_for_config_entry(registry, account.entry_id)
+        assert [device.name for device in devices] == [name]
 
 
 async def test_existing_entity_ids_survive_the_rename(
