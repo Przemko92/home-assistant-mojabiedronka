@@ -124,10 +124,10 @@ Locally without a container: `scripts/setup` then `scripts/develop`. The `config
 
 **Diagnostics** (⋮ → Download diagnostics) include the raw dashboard, carousels, loyalty actions, wallets, coupons and app messages, with tokens, card number, phone and personal data redacted — handy when the app changes its API.
 
-### API (app 2.56.0)
+### API (app 2.27.0)
 
-- `https://api.prod.biedronka.cloud/api/v7/`
-- `User-Agent: Android/2.56.0`
+- `https://api.prod.biedronka.cloud/api/v8/`
+- `User-Agent: Android/2.27.0`
 - Token: `https://konto.biedronka.pl/realms/loyalty/protocol/openid-connect/token`
 
 When Biedronka stops accepting an app version, the API answers **HTTP 426** with the minimum one in the `min-supported-version-android` header. The integration then switches its `User-Agent` to that version, remembers it for the entry and retries — no update or restart needed. A warning in the log tells you it happened.
@@ -242,10 +242,10 @@ Lokalnie bez kontenera: `scripts/setup` potem `scripts/develop`. Katalog `config
 
 **Diagnostyka** (⋮ → Pobierz diagnostykę) zawiera surowy dashboard, karuzele, akcje lojalnościowe, portfele, kupony i wiadomości z aplikacji, z ukrytymi tokenami, numerem karty, telefonem i danymi osobowymi — przydaje się, gdy aplikacja zmieni API.
 
-### API (aplikacja 2.56.0)
+### API (aplikacja 2.27.0)
 
-- `https://api.prod.biedronka.cloud/api/v7/`
-- `User-Agent: Android/2.56.0`
+- `https://api.prod.biedronka.cloud/api/v8/`
+- `User-Agent: Android/2.27.0`
 - Token: `https://konto.biedronka.pl/realms/loyalty/protocol/openid-connect/token`
 
 Gdy Biedronka przestaje akceptować wersję aplikacji, API odpowiada **HTTP 426** z minimalną wersją w nagłówku `min-supported-version-android`. Integracja przełącza wtedy `User-Agent` na tę wersję, zapamiętuje ją dla wpisu i ponawia zapytanie — bez aktualizacji ani restartu. Informuje o tym ostrzeżenie w logu.

@@ -1,4 +1,4 @@
-"""REST client for api.prod.biedronka.cloud v7."""
+"""REST client for api.prod.biedronka.cloud v8."""
 
 from __future__ import annotations
 
