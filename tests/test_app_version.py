@@ -54,8 +54,10 @@ class FakeSession:
         self.minimum = minimum
         self.header = header
         self.user_agents: list[str] = []
+        self.urls: list[str] = []
 
     def request(self, method, url, **kwargs):
+        self.urls.append(url)
         agent = kwargs["headers"]["User-Agent"]
         self.user_agents.append(agent)
         version = agent.split("/", 1)[1]
@@ -127,6 +129,13 @@ async def test_426_that_names_no_newer_version_is_an_error():
     with pytest.raises(BiedronkaError, match="upgrade_required"):
         await api.users_me()
     assert len(session.user_agents) == 1
+
+
+async def test_requests_match_the_current_app():
+    session = FakeSession("2.24.0")
+    await BiedronkaApi(session, TOKEN, "refresh").users_me()
+    assert session.urls == ["https://api.prod.biedronka.cloud/api/v8/users/me/"]
+    assert session.user_agents == ["Android/2.27.0"]
 
 
 def test_version_helpers():

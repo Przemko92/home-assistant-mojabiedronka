@@ -66,7 +66,7 @@ The official app **never shows** `refresh_token` in settings — that is expecte
 | Today's spend | Sum from today's receipts |
 | Shakeomat | Nearest offer: `available` / `cooldown` / `expired` / `claimed` / `none`; full list in the `offers` attribute |
 | Shakeomats ready | How many Shakeomat and Shakeomarka cards can be revealed right now |
-| Last Shakeomat offer | Name of the last claimed reward. Attributes: `price`, `regular_price`, `discount` (%), `omnibus_price`, `unit`, `unit_price`, `details` (limit), `valid_from`/`valid_to`, `image_url`, `ean`, `badges` and `summary` — a ready one-line Polish text for notifications. Previous rewards in `history` |
+| Last Shakeomat offer | Name of the last claimed reward. Attributes: `price`, `regular_price`, `discount` (%), `omnibus_price`, `unit`, `unit_price`, `details` (limit), `valid_from`/`valid_to`, `image_url`, `ean`, `badges`, `deposit`, `origin_country` and `summary` — a ready one-line Polish text for notifications. Previous rewards in `history` |
 | Shakeomarka | Same as Shakeomat, for the Shakeomarka card |
 | Last Shakeomarka offer | Same as Last Shakeomat offer, for Shakeomarka rewards |
 | Card offers | Number of active "Tylko dla Ciebie" offers Biedronka assigned to the card (e.g. WELCOME). Each one in the `offers` attribute with prices, limit, dates and `summary` |
@@ -97,7 +97,7 @@ All three return data (call them from Developer tools → Actions with "Return r
 
 | Service | Description |
 | --- | --- |
-| `biedronka.product_info` | Price card (price, regular price, promotion, limit, unit price, Omnibus) and stock of a product by barcode (`ean`) in the store chosen in the app |
+| `biedronka.product_info` | Price card (price, regular price, promotion, limit, unit price, Omnibus, country of origin) and stock of a product by barcode (`ean`) in the store chosen in the app |
 | `biedronka.product_stock_nearby` | Stores that have the product, near `latitude`/`longitude` (default: Home Assistant location) |
 | `biedronka.product_search` | Products whose name matches `query` |
 
@@ -124,10 +124,10 @@ Locally without a container: `scripts/setup` then `scripts/develop`. The `config
 
 **Diagnostics** (⋮ → Download diagnostics) include the raw dashboard, carousels, loyalty actions, wallets, coupons and app messages, with tokens, card number, phone and personal data redacted — handy when the app changes its API.
 
-### API (app 2.56.0)
+### API (app 2.27.0)
 
-- `https://api.prod.biedronka.cloud/api/v7/`
-- `User-Agent: Android/2.56.0`
+- `https://api.prod.biedronka.cloud/api/v8/`
+- `User-Agent: Android/2.27.0`
 - Token: `https://konto.biedronka.pl/realms/loyalty/protocol/openid-connect/token`
 
 When Biedronka stops accepting an app version, the API answers **HTTP 426** with the minimum one in the `min-supported-version-android` header. The integration then switches its `User-Agent` to that version, remembers it for the entry and retries — no update or restart needed. A warning in the log tells you it happened.
@@ -184,7 +184,7 @@ Oficjalna apka **nigdy nie pokazuje** `refresh_token` w ustawieniach — to norm
 | Dzisiejsze wydatki | Suma z dzisiejszych paragonów |
 | Shakeomat | Najbliższa oferta: `available` / `cooldown` / `expired` / `claimed` / `none`, pełna lista w atrybucie `offers` |
 | Shakeomaty do odebrania | Ile kart Shakeomatu i Shakeomarki można teraz odsłonić |
-| Ostatnia oferta Shakeomatu | Nazwa ostatnio odebranej nagrody. Atrybuty: `price`, `regular_price`, `discount` (%), `omnibus_price`, `unit`, `unit_price`, `details` (limit), `valid_from`/`valid_to`, `image_url`, `ean`, `badges` oraz `summary` — gotowy tekst do powiadomienia. Wcześniejsze nagrody w `history` |
+| Ostatnia oferta Shakeomatu | Nazwa ostatnio odebranej nagrody. Atrybuty: `price`, `regular_price`, `discount` (%), `omnibus_price`, `unit`, `unit_price`, `details` (limit), `valid_from`/`valid_to`, `image_url`, `ean`, `badges`, `deposit` (kaucja), `origin_country` (kraj pochodzenia) oraz `summary` — gotowy tekst do powiadomienia. Wcześniejsze nagrody w `history` |
 | Shakeomarka | To samo co Shakeomat, dla karty Shakeomarki |
 | Ostatnia oferta Shakeomarki | To samo co Ostatnia oferta Shakeomatu, dla nagród z Shakeomarki |
 | Oferty z kartą | Liczba aktywnych ofert „Tylko dla Ciebie” przydzielonych karcie przez Biedronkę (np. WELCOME). Każda w atrybucie `offers` z cenami, limitem, datami i `summary` |
@@ -215,7 +215,7 @@ Wszystkie trzy zwracają dane (wywołaj w Narzędzia deweloperskie → Akcje z �
 
 | Usługa | Opis |
 | --- | --- |
-| `biedronka.product_info` | Cena (cena, cena regularna, promocja, limit, cena jednostkowa, Omnibus) i dostępność produktu po kodzie kreskowym (`ean`) w sklepie wybranym w aplikacji |
+| `biedronka.product_info` | Cena (cena, cena regularna, promocja, limit, cena jednostkowa, Omnibus, kraj pochodzenia) i dostępność produktu po kodzie kreskowym (`ean`) w sklepie wybranym w aplikacji |
 | `biedronka.product_stock_nearby` | Sklepy z produktem w pobliżu `latitude`/`longitude` (domyślnie lokalizacja Home Assistanta) |
 | `biedronka.product_search` | Produkty, których nazwa pasuje do `query` |
 
@@ -242,10 +242,10 @@ Lokalnie bez kontenera: `scripts/setup` potem `scripts/develop`. Katalog `config
 
 **Diagnostyka** (⋮ → Pobierz diagnostykę) zawiera surowy dashboard, karuzele, akcje lojalnościowe, portfele, kupony i wiadomości z aplikacji, z ukrytymi tokenami, numerem karty, telefonem i danymi osobowymi — przydaje się, gdy aplikacja zmieni API.
 
-### API (aplikacja 2.56.0)
+### API (aplikacja 2.27.0)
 
-- `https://api.prod.biedronka.cloud/api/v7/`
-- `User-Agent: Android/2.56.0`
+- `https://api.prod.biedronka.cloud/api/v8/`
+- `User-Agent: Android/2.27.0`
 - Token: `https://konto.biedronka.pl/realms/loyalty/protocol/openid-connect/token`
 
 Gdy Biedronka przestaje akceptować wersję aplikacji, API odpowiada **HTTP 426** z minimalną wersją w nagłówku `min-supported-version-android`. Integracja przełącza wtedy `User-Agent` na tę wersję, zapamiętuje ją dla wpisu i ponawia zapytanie — bez aktualizacji ani restartu. Informuje o tym ostrzeżenie w logu.

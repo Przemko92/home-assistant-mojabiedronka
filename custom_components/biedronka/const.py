@@ -5,7 +5,7 @@ from typing import Final
 
 DOMAIN: Final = "biedronka"
 
-API_BASE: Final = "https://api.prod.biedronka.cloud/api/v7"
+API_BASE: Final = "https://api.prod.biedronka.cloud/api/v8"
 AUTH_BASE: Final = "https://konto.biedronka.pl"
 REALM: Final = "loyalty"
 CLIENT_ID: Final = "cma20"
@@ -16,9 +16,9 @@ COMPANION_WAIT: Final = {
     "location_prefixes": [REDIRECT_URI],
 }
 
-# Lowest app version known to work. The API reports a newer one with HTTP 426
+# The app version this client is modelled on. The API reports a newer one with HTTP 426
 # and the integration then switches to it on its own (see BiedronkaApi).
-API_APP_VERSION: Final = "2.56.0"
+API_APP_VERSION: Final = "2.27.0"
 API_USER_AGENT: Final = f"Android/{API_APP_VERSION}"
 KEYCLOAK_USER_AGENT: Final = (
     "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 "

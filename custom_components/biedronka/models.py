@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -43,6 +43,10 @@ OFFER_KINDS = (
 # The live API says "ongoing"; the app's own enum knows "ACTIVE".
 LOYALTY_ACTIVE_STATUSES = frozenset({"ongoing", "active"})
 _LOYALTY_UNITS = {"CARRIER": "naklejki", "DOTS": "punkty"}
+UNIT_MONEY = "zł"
+OFFER_TYPE_WRAPPED = "WRAPPED"
+# The yearly-summary offers come without a name; the app shows only a picture.
+WRAPPED_OFFER_NAME = "Superoferta z podsumowania roku"
 _MAX_NUMBERED_AWARDS = 9
 # One / 2-4 / many, for "1 naklejka", "3 naklejki", "10 naklejek".
 _UNIT_FORMS = {
@@ -309,7 +313,7 @@ class ShakeomatReward:
         # Multi-buy deals ("DRUGI ZA 2 ZŁ", "2+1 GRATIS") carry the deal in text;
         # `price` is then the per-item price when buying the whole set.
         tag = self.price_tag_info or (self.price if price is None else None)
-        line = self.name or "Oferta Shakeomatu"
+        line = self.name or _UNNAMED_OFFERS[self.kind]
         if tag:
             extras = []
             if price:
@@ -329,8 +333,15 @@ class ShakeomatReward:
                 line = f"{line} (−{discount}%)"
         parts.append(f"{line}.")
         limit = self.details or self.limit_message_short
+        if (self.offer_type or "").upper() == OFFER_TYPE_WRAPPED:
+            # `details` is a paragraph of legal terms there.
+            limit = self.limit_message_short or self.details
         if limit:
             parts.append(_sentence(limit))
+        if self.deposit:
+            parts.append(_deposit(self.deposit))
+        if self.origin_country:
+            parts.append(f"Kraj pochodzenia: {self.origin_country}.")
         parts.append(_validity(self.valid_from, self.valid_to))
         return _without_card_name(" ".join(part for part in parts if part))
 
@@ -352,6 +363,11 @@ class ShakeomatReward:
         return cls(**values)
 
 
+_UNNAMED_OFFERS = {
+    KIND_SHAKEOMAT: "Oferta Shakeomatu",
+    KIND_SHAKEOMARKA: "Oferta Shakeomarki",
+    KIND_CARD: "Oferta z kartą",
+}
 _REWARD_FIELDS = tuple(ShakeomatReward.__dataclass_fields__)
 # Offer data copied from the dashboard into a reward that is missing it.
 REWARD_DATA_FIELDS = tuple(
@@ -384,6 +400,13 @@ _CARD_NAME = re.compile(r"\b(kart(?:ę|ą|a|y|ie)) Moja Biedronka\b")
 def _without_card_name(text: str) -> str:
     """'na kartę Moja Biedronka' -> 'na kartę': in a Biedronka notification it is obvious."""
     return _CARD_NAME.sub(r"\1", text)
+
+
+def _deposit(value: str) -> str:
+    """'0.50' -> 'Kaucja: 0,50 zł.'; a text that already says "kaucja" is kept."""
+    if "kaucj" in value.lower():
+        return _sentence(value)
+    return f"Kaucja: {_pln(value)}."
 
 
 def _sentence(text: str) -> str:
@@ -540,6 +563,8 @@ class LoyaltyAction:
     wallet_id: str | None = None
     balance: float | None = None
     rewards: list[dict[str, Any]] = field(default_factory=list)
+    # The balance is an amount in PLN (e.g. donations to WOŚP).
+    money: bool = False
 
     category = KIND_LOYALTY
 
@@ -557,7 +582,8 @@ class LoyaltyAction:
 
     @property
     def unit(self) -> str | None:
-        return _LOYALTY_UNITS.get((self.type or "").upper())
+        unit = _LOYALTY_UNITS.get((self.type or "").upper())
+        return unit or (UNIT_MONEY if self.money else None)
 
     @property
     def available_rewards(self) -> list[dict[str, Any]]:
@@ -642,6 +668,8 @@ class LoyaltyAction:
             wallet_id=wallet_id,
             balance=balances.get(wallet_id) if wallet_id else None,
             rewards=_loyalty_rewards(item),
+            money=item.get("widget_showcurrency") is True
+            or item.get("popup_showcurrency") is True,
         )
 
 
@@ -776,7 +804,10 @@ class WalletMove:
         if detail:
             line += f": {detail}"
         if self.balance is not None:
-            line += f". Masz teraz {self.balance:g}"
+            if self.unit == UNIT_MONEY:
+                line += f". Łącznie {count_with_unit(self.balance, self.unit)}"
+            else:
+                line += f". Masz teraz {self.balance:g}"
         return line + "."
 
     def as_dict(self) -> dict[str, Any]:
@@ -884,6 +915,9 @@ def wallet_balances(payload: Any) -> dict[str, float]:
 
 def count_with_unit(count: float, unit: str | None) -> str:
     """'10 naklejek', '2 naklejki', '1 punkt' — Polish plural of the campaign unit."""
+    if unit == UNIT_MONEY:
+        amount = f"{count:.2f}".removesuffix(".00").replace(".", ",")
+        return f"{amount} {UNIT_MONEY}"
     one, few, many = _UNIT_FORMS.get(unit or "naklejki", (unit, unit, unit))
     if count != int(count):
         form = few
@@ -902,6 +936,16 @@ def _str_or_none(value: Any) -> str | None:
     if isinstance(value, str) and value.strip():
         return value.strip()
     return None
+
+
+def _past_midnight(day: dict[str, Any]) -> bool:
+    """Closing at or after midnight: '06:00–01:00', '06:00–00:00'."""
+    return bool(
+        not day["closed"]
+        and day["opening"]
+        and day["closing"]
+        and day["closing"] <= day["opening"]
+    )
 
 
 @dataclass
@@ -936,16 +980,29 @@ class BiedronkaStore:
         return f"{day['opening']}–{day['closing']}"
 
     def open_at(self, now: datetime) -> bool | None:
-        """Open right now, from today's hours; the API flag is only as fresh as the poll."""
+        """Open right now, from the hours; the API flag is only as fresh as the poll.
+
+        Before Christmas stores close after midnight ("06:00–01:00"), so the
+        previous day's hours can still apply in the small hours.
+        """
         if self.refurbishment:
             return False
         local = now.astimezone(_WARSAW)
+        clock = local.strftime("%H:%M")
+        yesterday = self.day((local.date() - timedelta(days=1)).isoformat())
+        if yesterday and _past_midnight(yesterday) and clock < yesterday["closing"]:
+            return True
         day = self.day(local.date().isoformat())
         if day is None:
             return None if self.closed_now is None else not self.closed_now
         if day["closed"] or not day["opening"] or not day["closing"]:
             return False
-        clock = local.strftime("%H:%M")
+        if clock < day["opening"] and yesterday is None and self.closed_now is not None:
+            # Polled after midnight: yesterday is no longer listed, only the flag
+            # tells whether the store is still open from the evening.
+            return not self.closed_now
+        if _past_midnight(day):
+            return clock >= day["opening"]
         return day["opening"] <= clock < day["closing"]
 
     def as_dict(self, today: str) -> dict[str, Any]:

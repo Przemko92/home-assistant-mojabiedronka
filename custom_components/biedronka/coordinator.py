@@ -37,6 +37,7 @@ from .models import (
     KIND_STICKERS,
     KIND_VOUCHER,
     OFFER_KINDS,
+    OFFER_TYPE_WRAPPED,
     RECEIPT_SOURCE_DETAILS,
     RECEIPT_SOURCE_E_RECEIPT,
     REWARD_DATA_FIELDS,
@@ -47,6 +48,7 @@ from .models import (
     STATUS_CLAIMED,
     STATUS_COOLDOWN,
     STATUS_EXPIRED,
+    WRAPPED_OFFER_NAME,
     AppMessage,
     BiedronkaData,
     LoyaltyAction,
@@ -156,7 +158,12 @@ def _reward_from_payload(
         promo_id=_text(payload, "id"),
         source=source,
         claimed_at=datetime.now(WARSAW).isoformat(timespec="seconds"),
-        name=_text(payload, "name", "title"),
+        name=_text(payload, "name", "title")
+        or (
+            WRAPPED_OFFER_NAME
+            if str(payload.get("offer_type") or "").upper() == OFFER_TYPE_WRAPPED
+            else None
+        ),
         details=_text(payload, "details", "limit_message"),
         description=_text(payload, "description"),
         price=_text(payload, "price"),

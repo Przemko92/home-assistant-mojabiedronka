@@ -293,7 +293,31 @@ async def test_product_info_needs_a_store(hass, entry, enable_custom_integration
         (22, "naklejki", "22 naklejki"),
         (5, "punkty", "5 punktów"),
         (2, None, "2 naklejki"),
+        (10, "zł", "10 zł"),
+        (12.5, "zł", "12,50 zł"),
     ],
 )
 def test_count_with_unit(count, unit, text):
     assert count_with_unit(count, unit) == text
+
+
+def test_wosp_donations_are_counted_in_money():
+    from custom_components.biedronka.models import LoyaltyAction, WalletMove
+
+    payload = {
+        "id": "wosp",
+        "type": "universal",
+        "status": "ongoing",
+        "popup_headline": "Biedronka gra z WOŚP",
+        "wallet_first": "Wallet106",
+        "widget_showcurrency": True,
+    }
+    action = LoyaltyAction.from_payload(payload, {"Wallet106": 15.5})
+    assert action.unit == "zł"
+    move = WalletMove(
+        "Wallet106", action.name, None, 10.0, balance=action.balance, unit=action.unit
+    )
+    assert move.summary == "+10 zł (Biedronka gra z WOŚP). Łącznie 15,50 zł."
+
+    stickers = LoyaltyAction.from_payload({**payload, "type": "CARRIER"}, {})
+    assert stickers.unit == "naklejki"

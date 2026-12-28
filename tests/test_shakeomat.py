@@ -238,8 +238,10 @@ async def test_reward_keeps_prices_for_notifications(coordinator_factory, hass):
     assert reward["badges"] == ["Z kartą"]
     assert reward["summary"] == (
         "Napój mleczny Müllermilch, 400 g: 2,99 zł zamiast 4,79 zł (−37%). "
-        "Limit 4 szt. na kartę. Ważne do 01.01 22:59."
+        "Limit 4 szt. na kartę. Kraj pochodzenia: DE. Ważne do 01.01 22:59."
     )
+    assert reward["deposit"] is None
+    assert reward["origin_country"] == "DE"
 
     revived = BiedronkaCoordinator(hass, coordinator.entry, api)
     await revived.async_load_rewards()
@@ -257,6 +259,24 @@ def test_reward_from_old_storage_has_summary():
     assert reward.regular_price is None
     assert reward.badges == []
     assert reward.summary == "Kawa: 4,99 zł (−50%)."
+
+
+@pytest.mark.parametrize(
+    ("deposit", "expected"),
+    [
+        ("0.50", "Cola: 4,99 zł. Kaucja: 0,50 zł."),
+        ("0,50 zł", "Cola: 4,99 zł. Kaucja: 0,50 zł."),
+        ("+ kaucja 0,50 zł", "Cola: 4,99 zł. + kaucja 0,50 zł."),
+        (None, "Cola: 4,99 zł."),
+    ],
+)
+def test_summary_mentions_the_deposit(deposit, expected):
+    from custom_components.biedronka.models import ShakeomatReward
+
+    reward = ShakeomatReward(
+        offer_id="x", name="Cola", price="4.99", deposit=deposit
+    )
+    assert reward.summary == expected
 
 
 async def _async(value):
